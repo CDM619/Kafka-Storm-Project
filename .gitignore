@@ -1,0 +1,8 @@
+target/
+dependency-reduced-pom.xml
+*.class
+*.jar
+*.log
+.vscode/
+.idea/
+.DS_Store

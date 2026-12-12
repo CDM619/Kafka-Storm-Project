@@ -1,0 +1,61 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: kafkastorm-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2182:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafkastorm-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9093:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  nimbus:
+    image: storm:2.8.8-jre17
+    container_name: kafkastorm-nimbus
+    depends_on:
+      - zookeeper
+    command: storm nimbus
+    ports:
+      - "6628:6627"
+    volumes:
+      - ./storm.yaml:/conf/storm.yaml:ro
+      - ./:/app
+
+  supervisor:
+    image: storm:2.8.8-jre17
+    container_name: kafkastorm-supervisor
+    depends_on:
+      - nimbus
+    command: storm supervisor
+    environment:
+      STORM_NIMBUS_SEEDS: '["nimbus"]'
+    volumes:
+      - ./storm.yaml:/conf/storm.yaml:ro
+
+  storm-ui:
+    image: storm:2.8.8-jre17
+    container_name: kafkastorm-ui
+    depends_on:
+      - nimbus
+    command: storm ui
+    ports:
+      - "8081:8080"
+    environment:
+      STORM_NIMBUS_SEEDS: '["nimbus"]'
+    volumes:
+      - ./storm.yaml:/conf/storm.yaml:ro
